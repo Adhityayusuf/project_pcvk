@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Deteksi Batik Tulis vs Batik Cap</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=2) }}">
+</head>
+<body>
+  <div class="page">
+    <header class="hero">
+      <span class="hero__ornament" aria-hidden="true">✦</span>
+      <h1>Deteksi Batik Tulis <span>vs</span> Batik Cap</h1>
+      <p>Unggah gambar kain batik, lalu sistem akan mengidentifikasi jenisnya
+         berdasarkan analisis tekstur LBP &amp; GLCM.</p>
+    </header>
+
+    <main class="card">
+      {% if not model_ready %}
+      <div class="alert alert--error">
+        <strong>Model belum siap.</strong>
+        <span>{{ model_error }}</span>
+      </div>
+      {% endif %}
+
+      <form id="upload-form" novalidate>
+        <label class="dropzone" id="dropzone" for="image-input">
+          <input type="file" id="image-input" name="image"
+                 accept="image/jpeg,image/png,image/webp,image/bmp">
+          <div class="dropzone__icon" aria-hidden="true">🖼️</div>
+          <div class="dropzone__text">
+            <strong>Tarik &amp; letakkan gambar di sini</strong>
+            <span>atau klik untuk memilih dari perangkat</span>
+          </div>
+          <div class="dropzone__hint">JPG, PNG, WEBP, BMP · maksimal 20 MB</div>
+        </label>
+
+        <div class="preview" id="preview" hidden>
+          <img id="preview-image" alt="Pratinjau gambar batik">
+          <div class="preview__meta">
+            <span id="file-name" class="preview__name"></span>
+            <button type="button" class="link-button" id="remove-button">Ganti gambar</button>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button type="submit" class="button button--primary" id="submit-button" disabled>
+            <span class="button__label">Periksa Gambar</span>
+            <span class="spinner" id="spinner" hidden></span>
+          </button>
+        </div>
+      </form>
+
+      <div class="alert alert--error" id="error-box" hidden></div>
+
+      <section class="result" id="result" hidden aria-live="polite">
+        <div class="result__badge">Hasil Identifikasi</div>
+        <h2 class="result__label" id="result-label"></h2>
+
+        <div class="confidence" id="confidence-block">
+          <div class="confidence__head">
+            <span>Tingkat keyakinan</span>
+            <strong id="confidence-value">—</strong>
+          </div>
+          <div class="confidence__track">
+            <div class="confidence__bar" id="confidence-bar"></div>
+          </div>
+          <p class="confidence__note" id="confidence-note"></p>
+        </div>
+
+        <div class="alert alert--warning" id="warning-box" hidden></div>
+
+        <div class="result__meta">
+          <span>Fitur: <strong id="feature-set">—</strong></span>
+          <span>Preprocessing: Grayscale + CLAHE</span>
+          <span id="patch-info" hidden></span>
+        </div>
+
+        <button type="button" class="button button--ghost" id="reset-button">
+          Periksa gambar lain
+        </button>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>Proyek PCVK · Klasifikasi Batik Tulis &amp; Batik Cap</p>
+    </footer>
+  </div>
+
+  <script src="{{ url_for('static', filename='script.js', v=2) }}"></script>
+</body>
+</html>
