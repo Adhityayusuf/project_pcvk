@@ -19,8 +19,9 @@ Buka <http://localhost:5000>, unggah gambar batik, lalu klik **Periksa Gambar**.
 ```
 project_pcvk/
 ├── model/
-│   ├── model_batik_tulis_cap.joblib # model yang dipakai web
-│   └── model_batik_terbaik.joblib   # model lama (cadangan)
+│   ├── model3.joblib                 # model aktif yang dipakai web
+│   ├── model2.joblib                 # model patch versi sebelumnya
+│   └── model1.joblib                 # model lama full-image (cadangan)
 ├── static/
 │   ├── style.css
 │   └── script.js
@@ -33,8 +34,9 @@ project_pcvk/
 
 ## Pipeline Prediksi
 
-Model yang dipakai saat ini: `model/model_batik_tulis_cap.joblib`. File ini
-berisi `dict` dengan kunci `model`, `patch`, dan `glcm_levels`.
+Model yang dipakai saat ini: `model/model3.joblib`. File ini berisi `dict`
+dengan kunci `model`, `patch_size`, `max_patch`, `use_sharpen`,
+`glcm_levels`, `lbp_p`, `lbp_r`, `classes`, dan `feature_count`.
 
 Pipeline di `batik_utils.py` mengikuti script training
 `Implementasi_Batik_Tulis_vs_Cap.ipynb`:
@@ -58,8 +60,8 @@ Jenis fitur dideteksi otomatis dari `model.n_features_in_`
 ### Catatan tentang model baru
 
 - Label sesuai training: `0 = Batik Tulis`, `1 = Batik Cap`.
-- Model lama tetap didukung: ganti `MODEL_PATH` di `app.py` kembali ke
-  `model_batik_terbaik.joblib`.
+- Model lama tetap didukung: ganti `MODEL_PATH` di `app.py` ke
+  `model1.joblib` atau `model2.joblib`.
 - `scikit-learn` dipin ke versi 1.6.1 agar cocok dengan model hasil Colab.
 - Akurasi pada data testing lokal: **9/11 (81.82%)**.
 

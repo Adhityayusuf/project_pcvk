@@ -18,7 +18,7 @@ from batik_utils import (
 )
 
 BASE_DIR = Path(__file__).resolve().parent
-MODEL_PATH = BASE_DIR / 'model' / 'model_batik_terbaik.joblib'
+MODEL_PATH = BASE_DIR / 'model' / 'model3.joblib'
 
 ALLOWED_EXTENSIONS = {'jpg', 'jpeg', 'png', 'webp', 'bmp'}
 MAX_CONTENT_LENGTH = 20 * 1024 * 1024  # 20 MB
@@ -37,16 +37,25 @@ try:
     raw_model = joblib.load(MODEL_PATH)
 
     if isinstance(raw_model, dict) and 'model' in raw_model:
-        # Format model baru: dict berisi model + parameter preprocessing.
+        # Format model baru (model2/model3): dict berisi model + parameter preprocessing.
         model = raw_model['model']
+        raw_classes = raw_model.get('classes')
+        if raw_classes:
+            label_map = {idx: name for idx, name in enumerate(raw_classes)}
+        else:
+            # Sesuai script training: y = 1 untuk Cap, y = 0 untuk Tulis.
+            label_map = {0: 'Batik Tulis', 1: 'Batik Cap'}
+
         model_config = {
-            'patch': raw_model.get('patch'),
-            'max_patches': 8,
+            'patch': raw_model.get('patch_size', raw_model.get('patch')),
+            'max_patches': raw_model.get('max_patch', raw_model.get('max_patches', 8)),
+            'use_sharpen': raw_model.get('use_sharpen', False),
             'glcm_levels': raw_model.get('glcm_levels', 16),
             'glcm_properties': GLCM_PROPERTIES_PATCH,
             'lbp_method': 'nri_uniform',
-            # Sesuai script training: y = 1 untuk Cap, y = 0 untuk Tulis.
-            'label_map': {0: 'Batik Tulis', 1: 'Batik Cap'},
+            'lbp_p': raw_model.get('lbp_p', 8),
+            'lbp_r': raw_model.get('lbp_r', 1),
+            'label_map': label_map,
         }
     else:
         # Format model lama: pipeline sklearn langsung.

@@ -89,10 +89,14 @@ def apply_clahe(gray_image):
     return clahe.apply(gray_image)
 
 
-def preprocess_image(image):
-    """Grayscale + CLAHE. Tidak ada resize, crop ulang, atau sharpening."""
+def preprocess_image(image, use_sharpen=False):
+    """Grayscale + CLAHE (opsional sharpening sesuai metadata model)."""
     gray = convert_to_grayscale(image)
-    return apply_clahe(gray)
+    enhanced = apply_clahe(gray)
+    if use_sharpen:
+        kernel = np.array([[0, -1, 0], [-1, 5, -1], [0, -1, 0]], dtype=np.float32)
+        enhanced = cv2.filter2D(enhanced, -1, kernel)
+    return enhanced
 
 
 def read_image_from_bytes(file_bytes):
@@ -138,23 +142,24 @@ def extract_patches(image, size=256, max_patches=8):
 # ---------------------------------------------------------------------------
 # Ekstraksi fitur
 # ---------------------------------------------------------------------------
-def extract_lbp_features(gray_image, method='custom'):
-    """Ekstraksi histogram LBP 59 bin.
+def extract_lbp_features(gray_image, method='custom', p=LBP_P, r=LBP_R):
+    """Ekstraksi histogram LBP.
 
     method='custom'     -> mapping uniform ala notebook (model lama)
     method='nri_uniform'-> LBP nri_uniform bawaan scikit-image (model baru)
     """
     if method == 'nri_uniform':
+        n_bins = p * (p - 1) + 3
         lbp_codes = local_binary_pattern(
             gray_image,
-            P=LBP_P,
-            R=LBP_R,
+            P=p,
+            R=r,
             method='nri_uniform',
         )
         hist, _ = np.histogram(
             lbp_codes.ravel(),
-            bins=NON_UNIFORM_BIN + 1,
-            range=(0, NON_UNIFORM_BIN + 1),
+            bins=n_bins,
+            range=(0, n_bins),
         )
         hist = hist.astype(np.float32)
         hist_sum = hist.sum()
@@ -255,6 +260,8 @@ def build_features(processed_image, feature_set, config=None):
     lbp_feature = extract_lbp_features(
         processed_image,
         method=config.get('lbp_method', 'custom'),
+        p=config.get('lbp_p', LBP_P),
+        r=config.get('lbp_r', LBP_R),
     ).reshape(1, -1)
     glcm_feature = extract_glcm_features(
         processed_image,
@@ -283,7 +290,7 @@ def _format_label(label, label_map=None):
         if mapped is None:
             mapped = label_map.get(int(label)) if isinstance(label, (int, np.integer)) else None
         if mapped is not None:
-            return mapped
+            label = mapped
     label = str(label).replace('_', ' ').strip()
     return LABEL_DISPLAY.get(label.lower(), label)
 
@@ -388,9 +395,10 @@ def predict(model, feature_set, file_bytes, config=None):
             patches = [image]
             resized_fallback = True
 
+        use_sharpen = bool(config.get('use_sharpen', False))
         feature_rows = []
         for patch in patches:
-            processed = preprocess_image(patch)
+            processed = preprocess_image(patch, use_sharpen=use_sharpen)
             feature_rows.append(build_features(processed, feature_set, config))
         features = np.vstack(feature_rows)
 
@@ -422,7 +430,7 @@ def predict(model, feature_set, file_bytes, config=None):
             'warning': _build_warning(ood, resized_fallback),
         }
 
-    processed = preprocess_image(image)
+    processed = preprocess_image(image, use_sharpen=bool(config.get('use_sharpen', False)))
     features = build_features(processed, feature_set, config)
     label, confidence = _confidence_from_model(model, features)
     ood = _check_out_of_distribution(model, features)
