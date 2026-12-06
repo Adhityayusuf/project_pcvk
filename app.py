@@ -124,6 +124,8 @@ def file_too_large(_error):
     return jsonify({'error': 'Ukuran gambar melebihi 20 MB.'}), 413
 
 
+import os
+
 if __name__ == '__main__':
     if model is None:
         print(f'[PERINGATAN] Model gagal dimuat: {model_error}')
@@ -131,4 +133,5 @@ if __name__ == '__main__':
         print(f'Model dimuat. Fitur yang digunakan: {feature_set}')
         if model_config:
             print(f'Konfigurasi model: {model_config}')
-    app.run(debug=True)
+    port = int(os.environ.get('PORT', 5000))
+    app.run(host='0.0.0.0', port=port, debug=False)
