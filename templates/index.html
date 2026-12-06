@@ -2,17 +2,21 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Deteksi Batik Tulis vs Batik Cap</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=2) }}">
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg', v=1) }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=5) }}">
 </head>
 <body>
   <div class="page">
     <header class="hero">
-      <span class="hero__ornament" aria-hidden="true">✦</span>
+      <div class="hero__pill">
+        <span class="hero__dot" aria-hidden="true"></span>
+        <span>Analisis Tekstur Citra · LBP &amp; GLCM</span>
+      </div>
       <h1>Deteksi Batik Tulis <span>vs</span> Batik Cap</h1>
-      <p>Unggah gambar kain batik, lalu sistem akan mengidentifikasi jenisnya
-         berdasarkan analisis tekstur LBP &amp; GLCM.</p>
+      <p>Unggah foto kain batik atau potret langsung lewat kamera HP untuk mengidentifikasi
+         jenis batik berdasarkan pola tekstur mikro.</p>
     </header>
 
     <main class="card">
@@ -24,21 +28,70 @@
       {% endif %}
 
       <form id="upload-form" novalidate>
-        <label class="dropzone" id="dropzone" for="image-input">
-          <input type="file" id="image-input" name="image"
-                 accept="image/jpeg,image/png,image/webp,image/bmp">
-          <div class="dropzone__icon" aria-hidden="true">🖼️</div>
-          <div class="dropzone__text">
-            <strong>Tarik &amp; letakkan gambar di sini</strong>
-            <span>atau klik untuk memilih dari perangkat</span>
+        <div class="upload-panel" id="upload-panel">
+          <label class="dropzone" id="dropzone" for="image-input">
+            <input type="file" id="image-input" name="image"
+                   accept="image/jpeg,image/png,image/webp,image/bmp">
+
+            <div class="dropzone__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                   stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="5" width="18" height="14" rx="3"></rect>
+                <circle cx="9" cy="10.5" r="1.5"></circle>
+                <path d="M21 15l-4.5-4.5a1.5 1.5 0 0 0-2.1 0L7 18"></path>
+              </svg>
+            </div>
+            <div class="dropzone__text">
+              <strong>Tarik &amp; letakkan foto batik di sini</strong>
+              <span>atau pilih gambar dari galeri / perangkat</span>
+            </div>
+            <div class="dropzone__hint">JPG, PNG, WEBP, BMP · maksimal 20 MB</div>
+          </label>
+
+          <input type="file" id="camera-input" class="sr-only"
+                 accept="image/*" capture="environment">
+
+          <div class="source-actions">
+            <button type="button" class="button button--secondary" id="gallery-button">
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+              <span>Pilih Gambar</span>
+            </button>
+
+            <button type="button" class="button button--secondary" id="camera-button">
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                <circle cx="12" cy="13" r="4"></circle>
+              </svg>
+              <span>Ambil Foto Kamera</span>
+            </button>
           </div>
-          <div class="dropzone__hint">JPG, PNG, WEBP, BMP · maksimal 20 MB</div>
-        </label>
+        </div>
+
+        <div class="tips" aria-label="Tips pengambilan gambar">
+          <svg class="tips__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="16" x2="12" y2="12"></line>
+            <line x1="12" y1="8" x2="12.01" y2="8"></line>
+          </svg>
+          <span>Untuk hasil terbaik, potret kain batik dari jarak dekat dengan cahaya merata dan tanpa bingkai/teks.</span>
+        </div>
 
         <div class="preview" id="preview" hidden>
-          <img id="preview-image" alt="Pratinjau gambar batik">
+          <div class="preview__frame">
+            <img id="preview-image" alt="Pratinjau gambar batik">
+          </div>
           <div class="preview__meta">
-            <span id="file-name" class="preview__name"></span>
+            <div class="preview__info">
+              <span id="file-name" class="preview__name"></span>
+              <span id="file-meta" class="preview__dims"></span>
+            </div>
             <button type="button" class="link-button" id="remove-button">Ganti gambar</button>
           </div>
         </div>
@@ -71,9 +124,9 @@
         <div class="alert alert--warning" id="warning-box" hidden></div>
 
         <div class="result__meta">
-          <span>Fitur: <strong id="feature-set">—</strong></span>
-          <span>Preprocessing: Grayscale + CLAHE</span>
-          <span id="patch-info" hidden></span>
+          <span class="meta-chip">Fitur: <strong id="feature-set">—</strong></span>
+          <span class="meta-chip">Preprocessing: <strong>Grayscale + CLAHE</strong></span>
+          <span class="meta-chip" id="patch-info" hidden></span>
         </div>
 
         <button type="button" class="button button--ghost" id="reset-button">
@@ -87,6 +140,40 @@
     </footer>
   </div>
 
-  <script src="{{ url_for('static', filename='script.js', v=2) }}"></script>
+  <!-- Modal kamera live (untuk desktop atau browser yang mendukung getUserMedia) -->
+  <div class="camera-modal" id="camera-modal" hidden role="dialog" aria-modal="true"
+       aria-labelledby="camera-modal-title">
+    <div class="camera-modal__backdrop" id="camera-backdrop"></div>
+    <div class="camera-modal__dialog">
+      <div class="camera-modal__header">
+        <h3 id="camera-modal-title">Ambil Foto Kain Batik</h3>
+        <button type="button" class="icon-button" id="camera-close" aria-label="Tutup kamera">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="camera-modal__viewport">
+        <video id="camera-video" autoplay playsinline muted></video>
+        <div class="camera-modal__guide" aria-hidden="true">
+          <span>Posisikan tekstur kain di dalam area</span>
+        </div>
+      </div>
+
+      <div class="camera-modal__controls">
+        <button type="button" class="button button--secondary button--sm" id="camera-switch" hidden>
+          Ganti Kamera
+        </button>
+        <button type="button" class="button button--primary" id="camera-capture">
+          Ambil Foto
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='script.js', v=3) }}"></script>
 </body>
 </html>
